@@ -71,6 +71,7 @@ trace:
     - .jsx
     - .tsx
     - .py
+    - .rb
     - .php
     - .c
     - .h
