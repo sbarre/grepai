@@ -182,16 +182,16 @@ var rubyPatterns = &LanguagePatterns{
 	Extension: ".rb",
 	Language:  "ruby",
 	Functions: []*regexp.Regexp{
-		// def method_name or def method_name(params)
-		regexp.MustCompile(`(?m)^def\s+([a-z_][a-z0-9_]*[?!=]?)\s*(?:\(|$)`),
+		// def method_name - captures method name, allows optional parens or args with space
+		regexp.MustCompile(`(?m)^def\s+([a-z_][a-z0-9_]*[?!=]?)(?:\s*\(|\s+[a-z_]|\s*$)`),
 		// def self.method_name (class method at top level)
-		regexp.MustCompile(`(?m)^def\s+self\.([a-z_][a-z0-9_]*[?!=]?)\s*(?:\(|$)`),
+		regexp.MustCompile(`(?m)^def\s+self\.([a-z_][a-z0-9_]*[?!=]?)(?:\s*\(|\s+[a-z_]|\s*$)`),
 	},
 	Methods: []*regexp.Regexp{
 		// def method_name inside class/module (indented)
-		regexp.MustCompile(`(?m)^[ \t]+def\s+([a-z_][a-z0-9_]*[?!=]?)\s*(?:\(|$)`),
+		regexp.MustCompile(`(?m)^[ \t]+def\s+([a-z_][a-z0-9_]*[?!=]?)(?:\s*\(|\s+[a-z_]|\s*$)`),
 		// def self.method_name inside class/module (class method)
-		regexp.MustCompile(`(?m)^[ \t]+def\s+self\.([a-z_][a-z0-9_]*[?!=]?)\s*(?:\(|$)`),
+		regexp.MustCompile(`(?m)^[ \t]+def\s+self\.([a-z_][a-z0-9_]*[?!=]?)(?:\s*\(|\s+[a-z_]|\s*$)`),
 	},
 	Classes: []*regexp.Regexp{
 		// class ClassName or class ClassName < Parent
@@ -205,8 +205,8 @@ var rubyPatterns = &LanguagePatterns{
 		// Nested module (indented)
 		regexp.MustCompile(`(?m)^[ \t]+module\s+([A-Z][A-Za-z0-9_]*)`),
 	},
-	FunctionCall: regexp.MustCompile(`\b([a-z_][a-z0-9_]*[?!]?)\s*(?:\(|$)`),
-	MethodCall:   regexp.MustCompile(`\.([a-z_][a-z0-9_]*[?!]?)\s*(?:\(|$|\s)`),
+	FunctionCall: regexp.MustCompile(`\b([a-z_][a-z0-9_]*[?!]?)[\s(]`),
+	MethodCall:   regexp.MustCompile(`\.([a-z_][a-z0-9_]*[?!]?)(?:\s*\(|\s+[^.\s]|\s*$)`),
 }
 
 // PHP patterns

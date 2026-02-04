@@ -176,7 +176,7 @@ func DefaultConfig() *Config {
 		Trace: TraceConfig{
 			Mode: "fast",
 			EnabledLanguages: []string{
-				".go", ".js", ".ts", ".jsx", ".tsx", ".py", ".php",
+				".go", ".js", ".ts", ".jsx", ".tsx", ".py", ".rb", ".php",
 				".c", ".h", ".cpp", ".hpp", ".cc", ".cxx",
 				".rs", ".zig", ".cs", ".java",
 				".pas", ".dpr", // Pascal/Delphi

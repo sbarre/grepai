@@ -765,6 +765,21 @@ end
 def self.module_function
   "Module level"
 end
+
+# Methods without parentheses (common Ruby style)
+class DataProcessor
+  def process data
+    data.map(&:to_s)
+  end
+
+  def transform input, output
+    input.each { |i| output << i }
+  end
+
+  def self.configure options
+    @options = options
+  end
+end
 `
 
 	symbols, err := extractor.ExtractSymbols(ctx, "animals.rb", content)
@@ -802,6 +817,7 @@ end
 	expectedMethods := []string{
 		"initialize", "speak", "create", "fetch?", "dangerous!", "hide",
 		"sum", "truncate",
+		"process", "transform", "configure", // no-parens style
 	}
 	for _, name := range expectedMethods {
 		if !foundMethods[name] {
@@ -810,7 +826,7 @@ end
 	}
 
 	// Classes
-	expectedClasses := []string{"Animal", "Dog", "Cat"}
+	expectedClasses := []string{"Animal", "Dog", "Cat", "DataProcessor"}
 	for _, name := range expectedClasses {
 		if !foundClasses[name] {
 			t.Errorf("missing class: %s", name)

@@ -2,6 +2,7 @@ package trace
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -205,7 +206,18 @@ func (e *RegexExtractor) ExtractReferences(ctx context.Context, filePath string,
 		}
 	}
 
-	return refs, nil
+	// Deduplicate references (FunctionCall and MethodCall can match the same call)
+	seen := make(map[string]bool)
+	dedupedRefs := make([]Reference, 0, len(refs))
+	for _, ref := range refs {
+		key := fmt.Sprintf("%s:%s:%d:%s", ref.SymbolName, ref.File, ref.Line, ref.CallerName)
+		if !seen[key] {
+			seen[key] = true
+			dedupedRefs = append(dedupedRefs, ref)
+		}
+	}
+
+	return dedupedRefs, nil
 }
 
 // ExtractAll extracts both symbols and references in one pass.
