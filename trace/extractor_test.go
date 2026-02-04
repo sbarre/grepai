@@ -16,6 +16,7 @@ func TestRegexExtractor_SupportedLanguages(t *testing.T) {
 		".jsx":  true,
 		".tsx":  true,
 		".py":   true,
+		".rb":   true,
 		".php":  true,
 		".c":    true,
 		".h":    true,
@@ -688,6 +689,143 @@ public readonly struct Result<T>
 	}
 }
 
+func TestRegexExtractor_ExtractSymbols_Ruby(t *testing.T) {
+	extractor := NewRegexExtractor()
+	ctx := context.Background()
+
+	content := `# Ruby sample file
+require 'json'
+require_relative 'helper'
+
+module Enumerable
+  def sum
+    inject(0) { |acc, elem| acc + elem }
+  end
+end
+
+module Helpers
+  module StringUtils
+    def self.truncate(str, length)
+      str[0...length]
+    end
+  end
+end
+
+class Animal
+  attr_accessor :name, :age
+
+  def initialize(name, age)
+    @name = name
+    @age = age
+  end
+
+  def speak
+    raise NotImplementedError
+  end
+
+  def self.create(name)
+    new(name, 0)
+  end
+end
+
+class Dog < Animal
+  def speak
+    "Woof!"
+  end
+
+  def fetch?
+    true
+  end
+
+  def dangerous!
+    puts "Growl!"
+  end
+end
+
+class Cat < Animal
+  def speak
+    "Meow"
+  end
+
+  private
+
+  def hide
+    puts "Hiding..."
+  end
+end
+
+def standalone_function(x, y)
+  x + y
+end
+
+def another_function
+  puts "Hello"
+end
+
+def self.module_function
+  "Module level"
+end
+`
+
+	symbols, err := extractor.ExtractSymbols(ctx, "animals.rb", content)
+	if err != nil {
+		t.Fatalf("ExtractSymbols failed: %v", err)
+	}
+
+	foundFunctions := make(map[string]bool)
+	foundMethods := make(map[string]bool)
+	foundClasses := make(map[string]bool)
+	foundModules := make(map[string]bool)
+
+	for _, sym := range symbols {
+		switch sym.Kind {
+		case KindFunction:
+			foundFunctions[sym.Name] = true
+		case KindMethod:
+			foundMethods[sym.Name] = true
+		case KindClass:
+			foundClasses[sym.Name] = true
+		case KindInterface: // modules
+			foundModules[sym.Name] = true
+		}
+	}
+
+	// Top-level functions
+	expectedFunctions := []string{"standalone_function", "another_function"}
+	for _, name := range expectedFunctions {
+		if !foundFunctions[name] {
+			t.Errorf("missing function: %s", name)
+		}
+	}
+
+	// Methods inside classes
+	expectedMethods := []string{
+		"initialize", "speak", "create", "fetch?", "dangerous!", "hide",
+		"sum", "truncate",
+	}
+	for _, name := range expectedMethods {
+		if !foundMethods[name] {
+			t.Errorf("missing method: %s", name)
+		}
+	}
+
+	// Classes
+	expectedClasses := []string{"Animal", "Dog", "Cat"}
+	for _, name := range expectedClasses {
+		if !foundClasses[name] {
+			t.Errorf("missing class: %s", name)
+		}
+	}
+
+	// Modules
+	expectedModules := []string{"Enumerable", "Helpers", "StringUtils"}
+	for _, name := range expectedModules {
+		if !foundModules[name] {
+			t.Errorf("missing module: %s", name)
+		}
+	}
+}
+
 func TestRegexExtractor_ExtractReferences(t *testing.T) {
 	extractor := NewRegexExtractor()
 	ctx := context.Background()
@@ -740,6 +878,12 @@ func TestIsKeyword(t *testing.T) {
 		{"instanceof", "java", true},
 		{"println", "java", true},
 		{"myMethod", "java", false},
+		{"if", "ruby", true},
+		{"unless", "ruby", true},
+		{"each", "ruby", true},
+		{"puts", "ruby", true},
+		{"attr_accessor", "ruby", true},
+		{"my_method", "ruby", false},
 	}
 
 	for _, tt := range tests {

@@ -14,6 +14,7 @@ import (
 	"github.com/smacker/go-tree-sitter/javascript"
 	"github.com/smacker/go-tree-sitter/php"
 	"github.com/smacker/go-tree-sitter/python"
+	"github.com/smacker/go-tree-sitter/ruby"
 	"github.com/smacker/go-tree-sitter/typescript/typescript"
 )
 
@@ -35,6 +36,7 @@ func NewTreeSitterExtractor() (*TreeSitterExtractor, error) {
 		".ts":  typescript.GetLanguage(),
 		".tsx": typescript.GetLanguage(),
 		".py":  python.GetLanguage(),
+		".rb":  ruby.GetLanguage(),
 		".php": php.GetLanguage(),
 		".cs":  csharp.GetLanguage(),
 	}
@@ -96,6 +98,8 @@ func (e *TreeSitterExtractor) walkNodeForSymbols(node *sitter.Node, content []by
 		e.extractJSSymbol(node, nodeType, content, filePath, "typescript", symbols)
 	case ".py":
 		e.extractPythonSymbol(node, nodeType, content, filePath, symbols)
+	case ".rb":
+		e.extractRubySymbol(node, nodeType, content, filePath, symbols)
 	case ".php":
 		e.extractPHPSymbol(node, nodeType, content, filePath, symbols)
 	case ".cs":
@@ -289,6 +293,81 @@ func (e *TreeSitterExtractor) extractPythonSymbol(node *sitter.Node, nodeType st
 				EndLine:  int(node.EndPoint().Row) + 1,
 				Exported: !strings.HasPrefix(name, "_"),
 				Language: "python",
+			})
+		}
+	}
+}
+
+func (e *TreeSitterExtractor) extractRubySymbol(node *sitter.Node, nodeType string, content []byte, filePath string, symbols *[]Symbol) {
+	switch nodeType {
+	case "method":
+		nameNode := node.ChildByFieldName("name")
+		if nameNode != nil {
+			name := nameNode.Content(content)
+			kind := KindFunction
+			// Check if it's a method inside a class/module
+			parent := node.Parent()
+			for parent != nil {
+				if parent.Type() == "class" || parent.Type() == "module" {
+					kind = KindMethod
+					break
+				}
+				parent = parent.Parent()
+			}
+			*symbols = append(*symbols, Symbol{
+				Name:     name,
+				Kind:     kind,
+				File:     filePath,
+				Line:     int(node.StartPoint().Row) + 1,
+				EndLine:  int(node.EndPoint().Row) + 1,
+				Exported: !strings.HasPrefix(name, "_"),
+				Language: "ruby",
+			})
+		}
+
+	case "singleton_method":
+		// Class methods (def self.method_name)
+		nameNode := node.ChildByFieldName("name")
+		if nameNode != nil {
+			name := nameNode.Content(content)
+			*symbols = append(*symbols, Symbol{
+				Name:     name,
+				Kind:     KindMethod,
+				File:     filePath,
+				Line:     int(node.StartPoint().Row) + 1,
+				EndLine:  int(node.EndPoint().Row) + 1,
+				Exported: !strings.HasPrefix(name, "_"),
+				Language: "ruby",
+			})
+		}
+
+	case "class":
+		nameNode := node.ChildByFieldName("name")
+		if nameNode != nil {
+			name := nameNode.Content(content)
+			*symbols = append(*symbols, Symbol{
+				Name:     name,
+				Kind:     KindClass,
+				File:     filePath,
+				Line:     int(node.StartPoint().Row) + 1,
+				EndLine:  int(node.EndPoint().Row) + 1,
+				Exported: true,
+				Language: "ruby",
+			})
+		}
+
+	case "module":
+		nameNode := node.ChildByFieldName("name")
+		if nameNode != nil {
+			name := nameNode.Content(content)
+			*symbols = append(*symbols, Symbol{
+				Name:     name,
+				Kind:     KindInterface, // Modules act like interfaces/mixins
+				File:     filePath,
+				Line:     int(node.StartPoint().Row) + 1,
+				EndLine:  int(node.EndPoint().Row) + 1,
+				Exported: true,
+				Language: "ruby",
 			})
 		}
 	}

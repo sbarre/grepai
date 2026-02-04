@@ -340,6 +340,96 @@ func findFunctionEnd(content string, start int, lang string) int {
 				return pos
 			}
 		}
+	case "ruby":
+		// Ruby uses 'end' keywords to close blocks
+		// Count block openers (def, class, module, do, begin, if, unless, case, while, until, for) vs 'end'
+		// Track curly brace depth to ignore keywords inside hash literals and brace blocks
+		endCount := 0
+		braceDepth := 0
+		inString := false
+		stringChar := byte(0)
+		inComment := false
+		inRegex := false
+
+		for i := start; i < len(content); i++ {
+			c := content[i]
+
+			// Handle comments (# to end of line, but not inside strings)
+			if !inString && !inRegex && c == '#' {
+				inComment = true
+				continue
+			}
+			if inComment {
+				if c == '\n' {
+					inComment = false
+				}
+				continue
+			}
+
+			// Handle regex literals (simplified: /.../)
+			if !inString && !inRegex && c == '/' {
+				// Check if this looks like a regex start (not division)
+				// Regex typically follows: =, (, [, {, ,, !, ~, or start of line
+				if i > 0 {
+					prev := content[i-1]
+					if prev == '=' || prev == '(' || prev == '[' || prev == '{' || prev == ',' || prev == '!' || prev == '~' || prev == ' ' || prev == '\n' {
+						inRegex = true
+						continue
+					}
+				}
+			}
+			if inRegex {
+				if c == '/' && (i == 0 || content[i-1] != '\\') {
+					inRegex = false
+				}
+				continue
+			}
+
+			// Handle string literals (double quotes, single quotes)
+			if !inString && (c == '"' || c == '\'') {
+				inString = true
+				stringChar = c
+				continue
+			}
+			if inString {
+				if c == stringChar && (i == 0 || content[i-1] != '\\') {
+					inString = false
+				}
+				continue
+			}
+
+			// Track curly brace depth for hash literals and brace blocks
+			if c == '{' {
+				braceDepth++
+				continue
+			}
+			if c == '}' {
+				if braceDepth > 0 {
+					braceDepth--
+				}
+				continue
+			}
+
+			// Only look for keywords when not inside curly braces
+			// This prevents matching hash keys like { if: true, end: false }
+			if braceDepth == 0 && (i == start || !isWordChar(content[i-1])) {
+				remaining := content[i:]
+				// Check for block openers
+				for _, opener := range []string{"def ", "class ", "module ", "do\n", "do ", "begin\n", "begin ", "if ", "unless ", "case ", "while ", "until ", "for "} {
+					if strings.HasPrefix(remaining, opener) {
+						endCount++
+						break
+					}
+				}
+				// Check for 'end' keyword
+				if strings.HasPrefix(remaining, "end") && (len(remaining) == 3 || !isWordChar(remaining[3])) {
+					endCount--
+					if endCount < 0 {
+						return i + 3
+					}
+				}
+			}
+		}
 	}
 
 	return len(content)
@@ -416,6 +506,11 @@ func extractSignature(content string, start, end int) string {
 	}
 
 	return sig
+}
+
+// isWordChar checks if a byte is a valid word character (alphanumeric or underscore).
+func isWordChar(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'
 }
 
 // getLineContext returns the line at the given index with optional context lines.

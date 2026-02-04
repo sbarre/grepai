@@ -36,6 +36,7 @@ var languagePatterns = map[string]*LanguagePatterns{
 	".jsx":  jsxPatterns,
 	".tsx":  tsxPatterns,
 	".py":   pythonPatterns,
+	".rb":   rubyPatterns,
 	".php":  phpPatterns,
 	".c":    cPatterns,
 	".h":    cPatterns,
@@ -176,6 +177,38 @@ var pythonPatterns = &LanguagePatterns{
 	MethodCall:   regexp.MustCompile(`\.([A-Za-z_][A-Za-z0-9_]*)\s*\(`),
 }
 
+// Ruby patterns
+var rubyPatterns = &LanguagePatterns{
+	Extension: ".rb",
+	Language:  "ruby",
+	Functions: []*regexp.Regexp{
+		// def method_name or def method_name(params)
+		regexp.MustCompile(`(?m)^def\s+([a-z_][a-z0-9_]*[?!=]?)\s*(?:\(|$)`),
+		// def self.method_name (class method at top level)
+		regexp.MustCompile(`(?m)^def\s+self\.([a-z_][a-z0-9_]*[?!=]?)\s*(?:\(|$)`),
+	},
+	Methods: []*regexp.Regexp{
+		// def method_name inside class/module (indented)
+		regexp.MustCompile(`(?m)^[ \t]+def\s+([a-z_][a-z0-9_]*[?!=]?)\s*(?:\(|$)`),
+		// def self.method_name inside class/module (class method)
+		regexp.MustCompile(`(?m)^[ \t]+def\s+self\.([a-z_][a-z0-9_]*[?!=]?)\s*(?:\(|$)`),
+	},
+	Classes: []*regexp.Regexp{
+		// class ClassName or class ClassName < Parent
+		regexp.MustCompile(`(?m)^class\s+([A-Z][A-Za-z0-9_]*)(?:\s*<\s*[A-Z][A-Za-z0-9_:]*)?`),
+		// Nested class (indented)
+		regexp.MustCompile(`(?m)^[ \t]+class\s+([A-Z][A-Za-z0-9_]*)(?:\s*<\s*[A-Z][A-Za-z0-9_:]*)?`),
+	},
+	Interfaces: []*regexp.Regexp{
+		// module ModuleName (Ruby modules act like interfaces/mixins)
+		regexp.MustCompile(`(?m)^module\s+([A-Z][A-Za-z0-9_]*)`),
+		// Nested module (indented)
+		regexp.MustCompile(`(?m)^[ \t]+module\s+([A-Z][A-Za-z0-9_]*)`),
+	},
+	FunctionCall: regexp.MustCompile(`\b([a-z_][a-z0-9_]*[?!]?)\s*(?:\(|$)`),
+	MethodCall:   regexp.MustCompile(`\.([a-z_][a-z0-9_]*[?!]?)\s*(?:\(|$|\s)`),
+}
+
 // PHP patterns
 var phpPatterns = &LanguagePatterns{
 	Extension: ".php",
@@ -229,6 +262,33 @@ var languageKeywords = map[string]map[string]bool{
 		"int": true, "float": true, "bool": true, "type": true, "isinstance": true,
 		"hasattr": true, "getattr": true, "setattr": true, "delattr": true,
 		"open": true, "input": true, "super": true,
+	},
+	"ruby": {
+		// Control flow
+		"if": true, "unless": true, "else": true, "elsif": true, "case": true, "when": true,
+		"while": true, "until": true, "for": true, "loop": true,
+		"begin": true, "end": true, "do": true, "then": true,
+		"return": true, "break": true, "next": true, "redo": true, "retry": true,
+		// Exception handling
+		"raise": true, "rescue": true, "ensure": true, "throw": true, "catch": true,
+		// Definitions (filtered from calls)
+		"def": true, "class": true, "module": true, "self": true, "super": true,
+		// Boolean and nil
+		"true": true, "false": true, "nil": true,
+		// Logical operators as words
+		"and": true, "or": true, "not": true, "in": true,
+		// Common built-in methods
+		"puts": true, "print": true, "p": true, "pp": true, "gets": true,
+		"require": true, "require_relative": true, "load": true, "include": true, "extend": true, "prepend": true,
+		"attr_reader": true, "attr_writer": true, "attr_accessor": true,
+		"new": true, "initialize": true, "send": true, "respond_to?": true,
+		"each": true, "map": true, "select": true, "reject": true, "reduce": true, "inject": true,
+		"collect": true, "find": true, "detect": true, "any?": true, "all?": true, "none?": true,
+		"first": true, "last": true, "length": true, "size": true, "count": true, "empty?": true,
+		"push": true, "pop": true, "shift": true, "unshift": true, "concat": true,
+		"to_s": true, "to_i": true, "to_f": true, "to_a": true, "to_h": true, "to_sym": true,
+		"is_a?": true, "kind_of?": true, "instance_of?": true,
+		"lambda": true, "proc": true, "block_given?": true, "yield": true,
 	},
 	"php": {
 		"if": true, "for": true, "foreach": true, "while": true, "switch": true,
